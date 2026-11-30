@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -93,6 +94,25 @@ fun FormularioPantalla(
             texto = "Datos de la postulante",
             apoyo = "Solo datos ficticios: correos de prueba y teléfonos inventados."
         )
+
+        OutlinedButton(
+            onClick = vm::sortearIdentidad,
+            enabled = !estado.sorteando,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (estado.sorteando) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(16.dp)
+                )
+            } else {
+                Icon(Icons.Filled.Refresh, contentDescription = null)
+            }
+            Text(
+                text = if (estado.sorteando) "Consultando randomuser.me…" else "Generar identidad ficticia",
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
 
         CampoConReparo(
             campo = estado.nombre,

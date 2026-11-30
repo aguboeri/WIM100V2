@@ -9,12 +9,16 @@
     <!-- Recurso nativo: biometría. Permiso normal, se concede al instalar. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <!-- Red: la app consume el microservicio propio y una API externa. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- El selector de documentos y los intents de contacto no piden permisos:
          la app solo recibe el archivo que la usuaria elige. -->
 
     <application
         android:name=".AplicacionWim"
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"

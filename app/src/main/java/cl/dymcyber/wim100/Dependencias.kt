@@ -7,6 +7,7 @@ import cl.dymcyber.wim100.datos.acceso.RepositorioPostulantes
 import cl.dymcyber.wim100.datos.acceso.RepositorioValoraciones
 import cl.dymcyber.wim100.datos.bd.BaseWim
 import cl.dymcyber.wim100.datos.bd.PrecargaDemo
+import cl.dymcyber.wim100.datos.remoto.RepositorioRemoto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,10 +17,14 @@ class Dependencias(contexto: Context) {
 
     private val base: BaseWim = BaseWim.obtener(contexto)
 
+    /** Acceso al microservicio propio y a la API externa. */
+    val remoto = RepositorioRemoto()
+
     val postulantes = RepositorioPostulantes(
         postulanteDao = base.postulantes(),
         criterioDao = base.criterios(),
-        bitacoraDao = base.bitacora()
+        bitacoraDao = base.bitacora(),
+        remoto = remoto
     )
 
     val valoraciones = RepositorioValoraciones(base)

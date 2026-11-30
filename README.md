@@ -7,7 +7,8 @@ resultados para que Dirección resuelva.
 
 > MVP académico del ramo DSY1105 (Duoc UC). No es un sistema productivo y
 > **todos los datos son ficticios**: no hay nombres, correos, teléfonos, CV ni
-> perfiles reales, ni conexión con ninguna API externa.
+> perfiles reales. Las identidades de prueba se generan con una API pública de
+> datos falsos.
 
 ## Integrantes
 
@@ -37,6 +38,11 @@ Equipo N° _(completar)_
 - **Resultados consolidados.** Ranking por promedio, calculado por SQLite.
 - **Adjuntar y ver el CV.** PDF de prueba elegido con el selector del sistema y
   previsualizado dentro de la app.
+- **Sincronización con el microservicio propio.** El botón *Sincronizar* de la
+  lista baja las postulaciones guardadas en MySQL a través de la API REST.
+- **Identidades ficticias desde una API externa.** El botón *Generar identidad
+  ficticia* del formulario consulta randomuser.me y rellena nombre, correo,
+  teléfono y perfil profesional.
 
 ## Reglas de negocio
 
@@ -59,9 +65,22 @@ MVVM con una regla simple: **cada capa habla solo con la siguiente**.
 
 ```
 Pantalla (Composable)  →  ViewModel (StateFlow)  →  Repositorio  →  DAO  →  Room
-       ↑                                                                     │
+       ↑                                               │                     │
+       │                                               ↓                     │
+       │                                      RepositorioRemoto              │
+       │                                     (Retrofit + OkHttp)             │
+       │                                               │                     │
+       │                          ┌────────────────────┴───────────┐         │
+       │                          ↓                                ↓         │
+       │              Microservicio propio                 API externa       │
+       │              (Spring Boot + MySQL)                randomuser.me     │
+       │                                                                     │
        └──────────────── Flow: Room avisa y la pantalla se redibuja ─────────┘
 ```
+
+Room sigue siendo la fuente de la pantalla; la red es una capa por encima. Si
+el microservicio está apagado, `RepositorioRemoto` devuelve una lista vacía en
+vez de lanzar una excepción, y la app sigue funcionando con los datos locales.
 
 | Carpeta | Qué contiene |
 |---|---|
@@ -69,6 +88,7 @@ Pantalla (Composable)  →  ViewModel (StateFlow)  →  Repositorio  →  DAO  �
 | `core/reglas` | Validadores en Kotlin puro, con pruebas unitarias |
 | `core/formato` | Fechas, puntajes y tamaños de archivo |
 | `datos/bd` | Entidades Room, DAOs, base de datos y datos de muestra |
+| `datos/remoto` | DTOs, interfaces Retrofit, cliente HTTP y mapeadores |
 | `datos/acceso` | Repositorios: reglas de datos y transacciones |
 | `funciones/…` | Una carpeta por función, con su pantalla y su ViewModel |
 | `dispositivo` | Recursos nativos del teléfono |
@@ -87,7 +107,41 @@ depende de Android y sus pruebas corren en segundos sin emulador.
 | Notificaciones locales | `POST_NOTIFICATIONS` (Android 13+) | Aviso al registrar una valoración |
 | Verificación biométrica | `USE_BIOMETRIC` (normal) | Ingreso del perfil Dirección |
 
+## API REST
+
+La app consume dos servicios.
+
+### Microservicio propio
+
+Escrito en Spring Boot con MySQL. Repositorio:
+<https://github.com/aguboeri/wim100backend>
+
+URL base en el emulador: `http://10.0.2.2:8090/`
+(`10.0.2.2` es la dirección con que el emulador alcanza el `localhost` del PC.)
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/postulantes` | Lista todas las postulaciones |
+| GET | `/api/postulantes/etapa/{etapa}` | Lista las de una etapa |
+| GET | `/api/postulantes/{id}` | Devuelve una postulación |
+| POST | `/api/postulantes` | Crea una postulación |
+| PUT | `/api/postulantes/{id}` | Edita una postulación |
+| PATCH | `/api/postulantes/{id}/etapa` | Cambia la etapa |
+| DELETE | `/api/postulantes/{id}` | Elimina una postulación |
+| POST | `/api/auth/login` | Valida credenciales con BCrypt |
+
+Códigos de respuesta: `200` correcto, `201` creado, `400` validación fallida,
+`401` credenciales inválidas, `404` no encontrada, `409` correo duplicado.
+
+### API externa
+
+`https://randomuser.me/api/` entrega personas ficticias. Se usa en el
+formulario para generar identidades de prueba sin inventarlas a mano, y así no
+usar datos de personas reales.
+
 ## Cómo ejecutar
+
+### La app
 
 1. Clonar el repositorio y abrirlo con Android Studio (versión compatible con
    AGP 9.2).
@@ -98,12 +152,58 @@ depende de Android y sus pruebas corren en segundos sin emulador.
 5. Para probar la verificación biométrica en el emulador: Ajustes de Android →
    Seguridad → registrar una huella.
 
-Pruebas unitarias: clic derecho sobre `app/src/test` → **Run tests**.
+La app funciona sin el backend. Para usar el botón *Sincronizar* hay que
+levantarlo.
+
+### El microservicio
+
+1. Levantar MySQL. Con Docker:
+
+   ```
+   docker run --name wim100-mysql -e MYSQL_ROOT_PASSWORD=wim2026 \
+       -p 3307:3306 -d mysql:8
+   ```
+
+2. Clonar <https://github.com/aguboeri/wim100backend>, abrir el `pom.xml` con
+   IntelliJ y ejecutar `Wim100BackendApplication`.
+3. Queda escuchando en `http://localhost:8090`. La base y las tablas se crean
+   solas, y se cargan 6 postulantes y 2 usuarios de prueba
+   (`evaluadora` y `direccion`, clave `wim2026`).
+
+## Pruebas unitarias
+
+Clic derecho sobre `app/src/test` → **Run tests**.
+
+| Suite | Qué cubre |
+|---|---|
+| `ReglasPostulanteTest` | Validadores del formulario |
+| `ReglasValoracionTest` | Reglas de la matriz de evaluación |
+| `PonderadorWimTest` | Cálculo del puntaje ponderado y los niveles |
+| `CasosBordeEp4Test` | Límites exactos de cada regla |
+| `MapeadoresTest` | Traducción entre los DTO de red y las entidades Room |
+| `RepositorioRemotoTest` | Que un servicio caído no propague excepciones |
+| `SincronizacionTest` | Bajada de postulantes sin duplicar por correo |
+
+Las tres últimas usan **MockK** para reemplazar el servicio Retrofit y los DAO
+por dobles de prueba, así corren sin red ni base de datos.
+
+## APK firmado
+
+El `.jks` **no está en el repositorio** (`.gitignore` bloquea `*.jks`), porque
+una llave de firma no se comparte.
+
+Para generar el APK: **Build → Generate Signed App Bundle / APK → APK**,
+elegir el keystore, variante `release`, firmas V1 y V2. El archivo queda en
+`app/build/outputs/apk/release/app-release.apk`.
 
 ## Tecnologías
 
-Kotlin · Jetpack Compose · Material 3 · MVVM · Room (SQLite) · KSP ·
-Navigation Compose · Coroutines y Flow · BiometricPrompt
+**App:** Kotlin · Jetpack Compose · Material 3 · MVVM · Room (SQLite) · KSP ·
+Navigation Compose · Coroutines y Flow · BiometricPrompt · Retrofit · OkHttp ·
+Gson · JUnit 4 · MockK
+
+**Microservicio:** Java 17 · Spring Boot 3.4 · Spring Data JPA · MySQL 8 ·
+Bean Validation · BCrypt · Maven
 
 ## Planificación
 

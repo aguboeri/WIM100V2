@@ -8,6 +8,7 @@ import cl.dymcyber.wim100.datos.bd.dao.PostulanteDao
 import cl.dymcyber.wim100.datos.bd.entidades.CriterioWim
 import cl.dymcyber.wim100.datos.bd.entidades.EventoBitacora
 import cl.dymcyber.wim100.datos.bd.entidades.Postulante
+import cl.dymcyber.wim100.datos.remoto.RepositorioRemoto
 import kotlinx.coroutines.flow.Flow
 
 /** Se lanza cuando el correo de una postulante ya está registrado. */
@@ -17,8 +18,30 @@ class CorreoRepetidoException(mensaje: String) : Exception(mensaje)
 class RepositorioPostulantes(
     private val postulanteDao: PostulanteDao,
     private val criterioDao: MatrizDao,
-    private val bitacoraDao: BitacoraDao
+    private val bitacoraDao: BitacoraDao,
+    private val remoto: RepositorioRemoto? = null
 ) {
+
+    /**
+     * Baja las postulantes del microservicio y guarda las que todavia no estan.
+     *
+     * Se compara por correo, no por id, porque el id del servicio y el de Room
+     * son numeraciones distintas. Si el servicio no responde devuelve 0 y la
+     * pantalla sigue mostrando lo que hay en la base local.
+     *
+     * @return cuantas postulantes nuevas se guardaron.
+     */
+    suspend fun sincronizarConServicio(): Int {
+        val remotas = remoto?.descargarPostulantes().orEmpty()
+        var nuevas = 0
+        for (postulante in remotas) {
+            if (postulanteDao.contarConCorreo(postulante.correo) == 0) {
+                postulanteDao.insertar(postulante.copy(id = 0))
+                nuevas++
+            }
+        }
+        return nuevas
+    }
 
     fun observarTodas(): Flow<List<Postulante>> = postulanteDao.observarTodas()
 
@@ -37,7 +60,9 @@ class RepositorioPostulantes(
         if (postulanteDao.contarConCorreo(postulante.correo) > 0) {
             throw CorreoRepetidoException("Ya existe una postulación con ese correo")
         }
-        val id = postulanteDao.insertar(postulante.copy(registradaPor = sesion.nombre))
+        val guardada = postulante.copy(registradaPor = sesion.nombre)
+        val id = postulanteDao.insertar(guardada)
+        remoto?.publicar(guardada)
         anotar(
             accion = EventoBitacora.REGISTRO,
             detalle = "Se registró a ${postulante.nombre}",

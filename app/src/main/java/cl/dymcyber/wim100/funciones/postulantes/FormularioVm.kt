@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 
 /** Estado del formulario de postulación. */
 data class FormularioUi(
@@ -29,6 +30,7 @@ data class FormularioUi(
     val cvNombre: String? = null,
     val reparoCv: String? = null,
     val guardando: Boolean = false,
+    val sorteando: Boolean = false,
     val guardado: Boolean = false,
     val avisoGeneral: String? = null,
     val intentosFallidos: Int = 0
@@ -75,6 +77,54 @@ class FormularioVm(private val deps: Dependencias) : ViewModel() {
     fun onPerfilWeb(texto: String) = _estado.update {
         it.copy(perfilWeb = it.perfilWeb.revisado(texto, ReglasPostulante.perfilWeb(texto)))
     }
+
+    /**
+     * Rellena la identidad con una persona ficticia traida de randomuser.me.
+     *
+     * La API externa solo entrega nombre y telefono. El correo y el perfil se
+     * arman a partir del nombre para que cumplan las reglas del caso: dominio
+     * de prueba y ruta /in/ de LinkedIn. La especialidad, la trayectoria y la
+     * sintesis las escribe la evaluadora.
+     */
+    fun sortearIdentidad() {
+        if (_estado.value.sorteando) return
+        _estado.update { it.copy(sorteando = true, avisoGeneral = null) }
+
+        viewModelScope.launch {
+            val persona = deps.remoto.sortearPersona()
+            if (persona == null) {
+                _estado.update {
+                    it.copy(sorteando = false, avisoGeneral = "No se pudo contactar a randomuser.me")
+                }
+                return@launch
+            }
+
+            val nombre = "${persona.name.first} ${persona.name.last}".trim()
+            val usuario = comoUsuario(nombre)
+
+            onNombre(nombre)
+            onCorreo("$usuario@ejemplo.cl")
+            onTelefono(telefonoDePrueba())
+            onPerfilWeb("https://www.linkedin.com/in/${usuario.replace('.', '-')}-ficticia")
+
+            _estado.update {
+                it.copy(sorteando = false, avisoGeneral = "Identidad ficticia traida de randomuser.me")
+            }
+        }
+    }
+
+    /** "Lucía Ferrer" queda como "lucia.ferrer", apto para un correo. */
+    private fun comoUsuario(nombre: String): String =
+        Normalizer.normalize(nombre, Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .filter { it.isLetter() || it == ' ' }
+            .trim()
+            .lowercase()
+            .replace(Regex("\\s+"), ".")
+
+    /** La API externa no entrega telefonos chilenos, asi que se arma uno. */
+    private fun telefonoDePrueba(): String =
+        "+56 9 ${(1000..9999).random()} ${(1000..9999).random()}"
 
     /** Recibe lo que devolvió el selector de documentos del sistema. */
     fun onCurriculum(uri: String?, nombreArchivo: String?, pesoBytes: Long?) = _estado.update {

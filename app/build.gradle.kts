@@ -58,12 +58,19 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // Red: Retrofit sobre OkHttp, con Gson para traducir el JSON
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp.logging)
+
     // Recurso nativo: biometría (BiometricPrompt necesita FragmentActivity)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment.ktx)
 
     // Pruebas
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

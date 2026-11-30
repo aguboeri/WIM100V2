@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Card
@@ -26,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -51,6 +53,8 @@ fun PostulantesPantalla(
     val estado by vm.estado.collectAsStateWithLifecycle()
     val busqueda by vm.busqueda.collectAsStateWithLifecycle()
     val etapaElegida by vm.etapa.collectAsStateWithLifecycle()
+    val sincronizando by vm.sincronizando.collectAsStateWithLifecycle()
+    val avisoRed by vm.avisoRed.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
 
@@ -89,15 +93,39 @@ fun PostulantesPantalla(
             }
         }
 
-        Text(
-            text = when {
-                estado.cargando -> "Cargando postulaciones…"
-                else -> "${estado.visibles.size} de ${estado.total} postulaciones"
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-        )
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = when {
+                    estado.cargando -> "Cargando postulaciones…"
+                    else -> "${estado.visibles.size} de ${estado.total} postulaciones"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            TextButton(onClick = vm::sincronizar, enabled = !sincronizando) {
+                Icon(Icons.Filled.Refresh, contentDescription = null)
+                Text(
+                    text = if (sincronizando) "Sincronizando…" else "Sincronizar",
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
+        }
+
+        avisoRed?.let { aviso ->
+            Text(
+                text = aviso,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+        }
 
         when {
             estado.sinDatos -> EstadoVacio(

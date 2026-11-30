@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Estado de la lista de postulaciones. */
 data class ListaUi(
@@ -24,6 +25,14 @@ data class ListaUi(
 
 /** Lista de postulaciones con búsqueda y filtro por etapa. */
 class ListaVm(deps: Dependencias) : ViewModel() {
+
+    private val repositorio = deps.postulantes
+
+    private val _sincronizando = MutableStateFlow(false)
+    val sincronizando: StateFlow<Boolean> = _sincronizando.asStateFlow()
+
+    private val _avisoRed = MutableStateFlow<String?>(null)
+    val avisoRed: StateFlow<String?> = _avisoRed.asStateFlow()
 
     private val _busqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
@@ -57,4 +66,26 @@ class ListaVm(deps: Dependencias) : ViewModel() {
         _busqueda.value = ""
         _etapa.value = null
     }
+
+    /**
+     * Pide al microservicio la lista de postulantes y guarda las que faltan.
+     *
+     * Si el servicio esta apagado el repositorio devuelve 0 y la pantalla
+     * sigue mostrando lo que hay en Room.
+     */
+    fun sincronizar() {
+        if (_sincronizando.value) return
+        viewModelScope.launch {
+            _sincronizando.value = true
+            val nuevas = repositorio.sincronizarConServicio()
+            _avisoRed.value = if (nuevas > 0) {
+                "Se trajeron $nuevas postulaciones del servicio"
+            } else {
+                "Sin novedades desde el servicio"
+            }
+            _sincronizando.value = false
+        }
+    }
+
+    fun avisoVisto() { _avisoRed.value = null }
 }

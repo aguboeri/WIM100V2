@@ -13,3 +13,11 @@ local.properties
 *.iml
 .idea/
 .DS_Store
+
+# Llaves de firma: nunca van al repositorio
+*.jks
+*.keystore
+keystore.properties
+
+# Carpeta de trabajo del plugin de Kotlin
+.kotlin/
