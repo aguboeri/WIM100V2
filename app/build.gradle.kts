@@ -18,8 +18,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("wim100.jks")
+            storePassword = "wim2026"
+            keyAlias = "wim100"
+            keyPassword = "wim2026"
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization { enable = false }
         }
     }

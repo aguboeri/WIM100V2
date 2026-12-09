@@ -14,8 +14,9 @@ local.properties
 .idea/
 .DS_Store
 
-# Llaves de firma: nunca van al repositorio
-*.jks
+# La llave de firma SI va en el repositorio: la pauta de la evaluacion
+# pide entregar el .jks junto con el APK firmado. En un proyecto real
+# una llave de firma nunca se publica.
 *.keystore
 keystore.properties
 

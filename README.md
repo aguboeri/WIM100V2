@@ -5,6 +5,8 @@ Cyber: registrar postulaciones, revisar antecedentes, aplicar la matriz de
 evaluación, evitar evaluaciones duplicadas, dejar trazabilidad y consolidar
 resultados para que Dirección resuelva.
 
+**Microservicio (backend):** <https://github.com/aguboeri/wim100backend>
+
 > MVP académico del ramo DSY1105 (Duoc UC). No es un sistema productivo y
 > **todos los datos son ficticios**: no hay nombres, correos, teléfonos, CV ni
 > perfiles reales. Las identidades de prueba se generan con una API pública de
@@ -187,14 +189,46 @@ Clic derecho sobre `app/src/test` → **Run tests**.
 Las tres últimas usan **MockK** para reemplazar el servicio Retrofit y los DAO
 por dobles de prueba, así corren sin red ni base de datos.
 
-## APK firmado
+## APK firmado y llave de firma
 
-El `.jks` **no está en el repositorio** (`.gitignore` bloquea `*.jks`), porque
-una llave de firma no se comparte.
+| Archivo | Ubicación en el repositorio |
+|---|---|
+| Llave de firma | `app/wim100.jks` |
+| APK firmado (release) | `app/release/app-release.apk` |
 
-Para generar el APK: **Build → Generate Signed App Bundle / APK → APK**,
-elegir el keystore, variante `release`, firmas V1 y V2. El archivo queda en
-`app/build/outputs/apk/release/app-release.apk`.
+Datos de la llave:
+
+| | |
+|---|---|
+| Alias | `wim100` |
+| Contraseña del almacén | `wim2026` |
+| Contraseña de la clave | `wim2026` |
+| Validez | 10.000 días |
+
+La configuración de firma está en `app/build.gradle.kts`, en el bloque
+`signingConfigs`, y se aplica a la variante `release`:
+
+```kotlin
+signingConfigs {
+    create("release") {
+        storeFile = file("wim100.jks")
+        storePassword = "wim2026"
+        keyAlias = "wim100"
+        keyPassword = "wim2026"
+    }
+}
+```
+
+Para regenerar el APK:
+
+```
+gradlew assembleRelease
+```
+
+La llave y sus contraseñas se publican aquí porque la pauta de la evaluación
+pide entregar el `.jks` junto con el APK. En un proyecto real una llave de
+firma nunca se sube a un repositorio: quien la tenga puede publicar
+actualizaciones que el sistema acepta como legítimas.
 
 ## Tecnologías
 
