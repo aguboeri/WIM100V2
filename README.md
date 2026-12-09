@@ -19,8 +19,6 @@ resultados para que Dirección resuelva.
 | Agustín Boeri | aguboeri |
 | Danae Aliante | danaealiante |
 
-Equipo N° _(completar)_
-
 ## Qué hace la aplicación
 
 - **Dos perfiles.** La *Evaluadora* registra postulaciones y las valora.
@@ -241,8 +239,10 @@ Bean Validation · BCrypt · Maven
 
 ## Planificación
 
-El trabajo se repartió en un tablero de Trello por historia de usuario.
-Enlace: _(completar)_
+El trabajo se repartió en un tablero de Trello por historia de usuario, con
+tarjetas asignadas a cada integrante.
+
+<https://trello.com/b/B9tkven5/wim-100-app-m%C3%B3vil-dsy1105>
 
 ## Créditos
 
